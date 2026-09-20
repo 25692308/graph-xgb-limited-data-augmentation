@@ -1,0 +1,27 @@
+experiment:
+  name: graph_xgb_limited_measurements
+
+training_ratios:
+  - 1.00
+  - 0.75
+  - 0.50
+  - 0.25
+
+original_training_nodes: 268
+
+validation_nodes: 58
+test_nodes: 58
+
+targets:
+  - RSSI
+  - RSRP
+  - RSRQ
+  - SNR
+  - CQI
+
+metrics:
+  - MAE
+  - RMSE
+  - R2
+
+random_seed: 42
