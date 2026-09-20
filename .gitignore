@@ -1,0 +1,36 @@
+# macOS
+.DS_Store
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / editor
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Raw / local research data
+data/
+src/data/
+
+# Generated baseline artefacts
+results/baseline/*.pt
+results/baseline/*.pkl
+
+# Temporary model/checkpoint files
+*.ckpt
+
+# Temporary files
+*.tmp
+*.temp

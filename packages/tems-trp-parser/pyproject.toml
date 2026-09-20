@@ -1,0 +1,76 @@
+[project]
+name = "tems-trp-parser"
+version = "0.1.0"
+description = "Parse TEMS Pocket TRP (Trace Recording Packet) RF log files"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "UTS AIoT IBC Research" }]
+keywords = ["tems", "trp", "rf", "lte", "5g", "parser", "telecommunications"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Telecommunications Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/uts-aiot-ibc-research/graph-xgb"
+Repository = "https://github.com/uts-aiot-ibc-research/graph-xgb"
+
+[project.scripts]
+tems-trp = "tems_trp_parser.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tems_trp_parser"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.14.0",
+    "pytest>=8.0.0",
+    "mypy>=1.19.1",
+    "pytest-cov>=7.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PTH", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tems_trp_parser"]
+
+[tool.coverage.run]
+source = ["src/tems_trp_parser"]
+branch = true
+omit = ["src/tems_trp_parser/cli.py", "src/tems_trp_parser/__main__.py"]
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "if __name__ == .__main__.:"]
+show_missing = true
+fail_under = 45

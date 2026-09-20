@@ -1,0 +1,38 @@
+[project]
+name = "graph-xgb-limited-data-augmentation"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.3",
+    "scikit-learn",
+    "torch-geometric>=2.7",
+    "xgboost>=2.1",
+    "tems-trp-parser",
+    "rf-calibrator",
+    "matplotlib>=3.11.2",
+    "seaborn>=0.13.2",
+]
+
+[project.optional-dependencies]
+cpu = ["torch>=2.9"]
+
+[tool.uv.sources]
+tems-trp-parser = { path = "packages/tems-trp-parser", editable = true }
+rf-calibrator = { path = "packages/rf-calibrator", editable = true }
+
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.3.0",
+    "jupyter>=1.1.1",
+]
