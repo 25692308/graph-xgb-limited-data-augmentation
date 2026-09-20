@@ -323,3 +323,13 @@ Coverage Mapping
 The current repository focuses on baseline reproduction, measurement
 scarcity analysis, and data augmentation experiments for indoor 5G
 signal reconstruction.
+
+## Week 4 Results Summary
+
+Floor-balanced conventional augmentation was evaluated using Gaussian jitter and spatial IDW across 100%, 50%, 25%, and 10% supervision levels. IDW produced small improvements in CQI prediction at 100% and 50% supervision, while both augmentation methods degraded performance at 25% and 10% supervision. This indicates that conventional augmentation can be beneficial when sufficient real measurements remain available, but becomes less reliable in extremely limited-data settings. The degradation at lower supervision levels suggests that synthetic expansion alone cannot compensate for insufficient real spatial measurements. These results provide the baseline motivation for evaluating conditional generative augmentation in Week 5.
+
+## Floor-Balanced Augmentation Strategy
+
+Rather than applying a fixed augmentation factor, each indoor floor was augmented towards a target of 200 training samples. For each floor, the required number of synthetic samples was calculated as the difference between 200 and the number of available real training measurements. Two conventional augmentation methods were evaluated: Gaussian jitter and floor-aware spatial IDW. Only training measurements were used to generate synthetic samples, while validation and test measurements remained unchanged.
+
+A limitation of the floor-balanced approach is that some low-data scenarios contain too few real measurements on individual floors to support reliable same-floor spatial interpolation, particularly for IDW.
