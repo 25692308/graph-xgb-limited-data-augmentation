@@ -127,107 +127,237 @@ graph-xgb-limited-data-augmentation/
 ```
 
 ## Experimental Workflow
-The current research workflow is:
-p00: Data preparation
-        ↓
-p01: Data pipeline and graph construction
-        ↓
-p02: Graph-XGB v8 baseline training
-        ↓
-p02: Baseline loading, evaluation and visualisation
-        ↓
-p03: Limited-data experiments
-        ↓
-Future: Conventional augmentation
-        ↓
-Future: Generative augmentation
-        ↓
-Final comparative evaluation
 
-p00 — Data Preparation
-p00-data-preparation.ipynb
-This notebook prepares the RF measurement data used by the subsequent
-Graph-XGB pipeline.
-It includes the original Graph-XGB preprocessing workflow and uses the
-local packages:
-rf_calibrator
-tems_trp_parser
-Repository path handling was adjusted for the standalone research
-repository.
-p01 — Graph/Data Pipeline
-p01-data-pipeline.ipynb
-This notebook performs the main Graph-XGB data pipeline, including:
-loading processed RF measurements,
-calibration,
-feature preparation,
-train/validation/test partition handling,
-graph construction,
-node feature scaling,
-RF target scaling.
-The resulting graph is saved as:
+The current research workflow is:
+
+```text
+p00: Data preparation
+  ↓
+p01: Data pipeline and graph construction
+  ↓
+p02: Graph-XGB v8 baseline training
+  ↓
+p02: Baseline loading, evaluation and visualisation
+  ↓
+p03: Limited-data experiments
+  ↓
+p04: Conventional augmentation
+  ↓
+p05: Generative augmentation
+  ↓
+Final comparative evaluation
+```
+
+---
+
+## Notebook Overview
+
+### p00 — Data Preparation
+
+**Notebook:** `src/p00-data-preparation.ipynb`
+
+Prepares the RF measurement data used by the subsequent Graph-XGB pipeline.
+
+Main tasks:
+
+- original Graph-XGB preprocessing workflow
+- RF measurement preparation
+- use of the local `rf_calibrator` and `tems_trp_parser` packages
+- repository path adaptation for the standalone research repository
+
+---
+
+### p01 — Graph/Data Pipeline
+
+**Notebook:** `src/p01-data-pipeline.ipynb`
+
+Builds the Graph-XGB data pipeline.
+
+Main tasks:
+
+- load processed RF measurements
+- calibration and feature preparation
+- train/validation/test partition handling
+- graph construction
+- node feature scaling
+- RF target scaling
+
+Generated graph:
+
+```text
 results/baseline/final-clean-graph.pt
-p02 — Graph-XGB Baseline Reproduction
-p02-training-v8.ipynb
-This notebook reproduces the Graph-XGB v8 baseline training pipeline.
-The current configuration retains the original model settings, including:
-GNN hidden dimension: 32
-Attention heads:      4
-Dropout:              0.3
-Learning rate:        0.001
-Weight decay:         0.01
-Maximum epochs:       3000
-Early-stop patience:  300
-PCA dimensions:       10
+```
+
+---
+
+### p02 — Graph-XGB Baseline Reproduction
+
+**Notebook:** `src/p02-training-v8.ipynb`
+
+Reproduces the Graph-XGB v8 baseline training pipeline.
+
+Current model configuration:
+
+| Parameter | Value |
+|---|---:|
+| GNN hidden dimension | 32 |
+| Attention heads | 4 |
+| Dropout | 0.3 |
+| Learning rate | 0.001 |
+| Weight decay | 0.01 |
+| Maximum epochs | 3000 |
+| Early-stop patience | 300 |
+| PCA dimensions | 10 |
+
 Target-specific XGBoost regressors are trained for:
-RSSI
-RSRP
-RSRQ
-SNR
-CQI
-The baseline artefacts are stored under:
+
+- RSSI
+- RSRP
+- RSRQ
+- SNR
+- CQI
+
+Baseline artefacts are stored under:
+
+```text
 results/baseline/
-including the processed graph and trained model artefacts required by the
-evaluation notebook.
-p02-v8-pystyle-load-with-visual.ipynb loads the generated baseline
-artefacts for evaluation and visualisation.
-p03 — Limited-Data Experiment
-p03-limited-data-experiment.ipynb
-This notebook extends the baseline Graph-XGB experiment to limited
-measurement conditions.
-The amount of labelled indoor training data is progressively reduced
-while retaining the same validation and test sets.
+```
+
+The evaluation notebook:
+
+```text
+src/p02-v8-pystyle-load-with-visual.ipynb
+```
+
+loads these artefacts for evaluation and visualisation.
+
+---
+
+### p03 — Limited-Data Experiments
+
+**Notebook:** `src/p03-limited-data-experiment.ipynb`
+
+Extends the baseline Graph-XGB experiment to limited indoor measurement conditions.
+
+The amount of labelled indoor training data is progressively reduced while keeping the validation and test partitions fixed.
+
+Limited-data scenarios:
+
+- 100%
+- 50%
+- 25%
+- 10%
+
 Results are stored under:
+
+```text
 results/limited_data/
-The consolidated result table is saved as:
+```
+
+Consolidated results:
+
+```text
 results/limited_data/limited_data_results.csv
-Environment
+```
+
+---
+
+### p05 — Conditional VAE Augmentation
+
+**Notebook:** `src/p05_cvae_augmentation.ipynb`
+
+Implements and evaluates conditional VAE-based augmentation under limited indoor supervision.
+
+Two variants are evaluated:
+
+- **Variant A:** cVAE trained in the raw RF feature space
+- **Variant B:** cVAE trained in the 10-component Graph-XGB representation space
+
+Both variants are evaluated under:
+
+- 100% supervision
+- 50% supervision
+- 25% supervision
+- 10% supervision
+
+Synthetic data quality is assessed using:
+
+- reconstruction error
+- synthetic-to-real distribution statistics
+- standard-deviation ratio
+- range checks
+- exact duplicate detection
+- NaN/Inf checks
+- floor-level sample balance
+
+---
+
+## Environment
+
 The project uses:
-Python 3.12
-mise
-uv
+
+- Python 3.12
+- `mise`
+- `uv`
+
 The environment is managed through:
+
+```text
 mise.toml
 pyproject.toml
 uv.lock
-The local Graph-XGB support packages are included under:
+```
+
+Local Graph-XGB support packages are included under:
+
+```text
 packages/
 ├── rf-calibrator/
 └── tems-trp-parser/
-and are installed as editable local dependencies through uv.
-Setup
-1. Clone the repository
+```
+
+These packages are installed as editable local dependencies through `uv`.
+
+---
+
+## Setup
+
+### 1. Clone the repository
+
+```bash
 git clone <repository-url>
 cd graph-xgb-limited-data-augmentation
-2. Install mise tools
+```
+
+### 2. Install mise tools
+
+```bash
 mise install
-3. Synchronise the Python environment
+```
+
+### 3. Synchronise the Python environment
+
 For the CPU configuration:
+
+```bash
 mise exec -- uv sync --extra cpu
-4. Verify the environment
+```
+
+### 4. Verify the environment
+
+```bash
 mise exec -- uv run python --version
+```
+
 Example development environment:
+
+```text
 Python 3.12.7
+```
+
 Core package imports can be checked using:
+
+```bash
 mise exec -- uv run python - <<'PY'
 import numpy
 import pandas
@@ -240,85 +370,170 @@ import tems_trp_parser
 
 print("Environment OK")
 PY
-Jupyter Kernel
+```
+
+---
+
+## Jupyter Kernel
+
 Install the project environment as a Jupyter kernel:
+
+```bash
 mise exec -- uv run python -m ipykernel install \
   --user \
   --name graph-xgb-limited-data \
   --display-name "Python (Graph-XGB Limited Data)"
-Select the following kernel when running the notebooks:
+```
+
+Select:
+
+```text
 Python (Graph-XGB Limited Data)
-The interpreter should resolve to the repository environment:
-<repository>/.venv/bin/python3
-Running the Experiments
+```
+
+The interpreter should resolve to:
+
+```text
+./.venv/bin/python3
+```
+
+---
+
+## Running the Experiments
+
 Run the notebooks in the following order:
-1. src/p00-data-preparation.ipynb
-2. src/p01-data-pipeline.ipynb
-3. src/p02-training-v8.ipynb
-4. src/p02-v8-pystyle-load-with-visual.ipynb
-5. src/p03-limited-data-experiment.ipynb
-The order is important because later notebooks depend on artefacts
-generated by earlier stages.
-In particular:
+
+1. `src/p00-data-preparation.ipynb`
+2. `src/p01-data-pipeline.ipynb`
+3. `src/p02-training-v8.ipynb`
+4. `src/p02-v8-pystyle-load-with-visual.ipynb`
+5. `src/p03-limited-data-experiment.ipynb`
+6. `src/p05_cvae_augmentation.ipynb`
+
+The order is important because later stages depend on artefacts generated by earlier notebooks.
+
+```text
 p01
-  → final-clean-graph.pt
+  ↓
+final-clean-graph.pt
 
 p02-training-v8
-  → trained Graph-XGB baseline artefacts
+  ↓
+trained Graph-XGB baseline artefacts
 
 p02 evaluation
-  → baseline evaluation
+  ↓
+baseline evaluation
 
 p03
-  → limited-data results
-Reproducibility
+  ↓
+limited-data results
+
+p05
+  ↓
+cVAE augmentation results
+```
+
+---
+
+## Reproducibility
+
 The experiments use a fixed random seed:
+
+```text
 42
-The baseline and limited-data experiments use the same underlying graph,
-validation partition, and test partition.
-Only the available labelled training measurements are modified for the
-limited-data experiments.
-The environment is locked using uv.lock to support reproducible
-dependency installation.
-Results
+```
+
+The baseline and limited-data experiments use the same:
+
+- underlying graph
+- validation partition
+- test partition
+
+Only the available labelled indoor training measurements are modified for the limited-data experiments.
+
+The dependency environment is locked using:
+
+```text
+uv.lock
+```
+
+---
+
+## Results
+
 Baseline artefacts:
+
+```text
 results/baseline/
+```
+
 Limited-data experiment outputs:
+
+```text
 results/limited_data/
-The limited-data results are intended to quantify how Graph-XGB
-performance changes as the available labelled indoor training data
-decreases.
-These results will subsequently be compared against augmentation-based
-training strategies.
-Planned Next Steps
-The next stages of the research will investigate:
-conventional augmentation or resampling strategies;
-conditional Variational Autoencoder (cVAE)-based augmentation;
-synthetic indoor RF sample generation;
-Graph-XGB retraining using augmented training data;
-comparison against the limited-data baseline;
-analysis of RSSI and CQI performance under measurement scarcity.
-The central objective is to determine whether synthetic training samples
-can recover predictive performance lost when real indoor measurements
-are limited.
-Source and Attribution
-The baseline preprocessing, graph construction, and Graph-XGB modelling
-workflow are based on the original Graph-XGB research implementation.
-This repository adapts the original workflow for a standalone research
-environment and extends it with limited-data and subsequent augmentation
-experiments.
-Original framework:
-Graph-XGB: A Hybrid GNN Framework for Outdoor-to-Indoor 5G Signal
-Reconstruction via Aerial-Only UAV RF Sensing
-The original implementation and associated research remain the work of
-their respective authors.
-Research Context
-This repository is maintained as part of a research project investigating:
-Generative AI-Enhanced Spatial-Temporal Inference for 3D Indoor 5G
-Coverage Mapping
-The current repository focuses on baseline reproduction, measurement
-scarcity analysis, and data augmentation experiments for indoor 5G
-signal reconstruction.
+```
+
+The limited-data experiments quantify how Graph-XGB performance changes as the amount of labelled indoor training data decreases.
+
+The generative augmentation experiments evaluate whether synthetic samples can improve training under measurement scarcity.
+
+---
+
+## Current Research Focus
+
+The current research investigates whether conditional generative augmentation can improve Graph-XGB prediction when only limited indoor RF measurements are available for training supervision.
+
+The primary downstream evaluation focuses on:
+
+- CQI RMSE
+- CQI MAE
+- CQI R²
+
+Synthetic-data quality is also analysed to understand when the augmentation model remains reliable and when variance collapse occurs.
+
+---
+
+## Next Steps
+
+The next stage will:
+
+- integrate synthetic samples into the Graph-XGB training pipeline
+- retrain Graph-XGB using real + synthetic data
+- compare augmentation strategies under 100%, 50%, 25% and 10% supervision
+- run repeated experiments using multiple random seeds
+- report mean and standard deviation
+- compare downstream CQI RMSE, MAE and R²
+
+---
+
+## Source and Attribution
+
+The baseline preprocessing, graph construction, and Graph-XGB modelling workflow are based on the original Graph-XGB research implementation.
+
+**Original framework:**
+
+> Graph-XGB: A Hybrid GNN Framework for Outdoor-to-Indoor 5G Signal Reconstruction via Aerial-Only UAV RF Sensing
+
+This repository adapts the original workflow for a standalone research environment and extends it with limited-data and augmentation experiments.
+
+The original implementation and associated research remain the work of their respective authors.
+
+---
+
+## Research Context
+
+This repository is maintained as part of the research project:
+
+> **Generative AI-Enhanced Spatial-Temporal Inference for 3D Indoor 5G Coverage Mapping**
+
+The current work focuses on:
+
+- Graph-XGB baseline reproduction
+- measurement-scarcity analysis
+- limited-data experiments
+- generative data augmentation
+- downstream CQI prediction under limited indoor supervision
 
 ## Week 4 Results Summary
 
@@ -330,7 +545,7 @@ Rather than applying a fixed augmentation factor, each indoor floor was augmente
 
 A limitation of the floor-balanced approach is that some low-data scenarios contain too few real measurements on individual floors to support reliable same-floor spatial interpolation, particularly for IDW.
 
-### Week 5 — Conditional Generative Augmentation
+### Week 5 - Conditional Generative Augmentation
 
 Two cVAE augmentation strategies were implemented and evaluated:
 
