@@ -94,44 +94,39 @@ These results will provide the baseline for subsequent augmentation
 experiments.
 
 ## Repository Structure
+```text
 graph-xgb-limited-data-augmentation/
-│
 ├── packages/
 │   ├── rf-calibrator/
 │   └── tems-trp-parser/
-│
 ├── src/
 │   ├── data/
 │   │   ├── kml/
 │   │   ├── processed/
 │   │   └── tems/
-│   │
 │   ├── models/
-│   ├── evaluation/
-│   │
-│   ├── p00-data-preparation.ipynb
-│   ├── p01-data-pipeline.ipynb
-│   ├── p01-data-pipeline-with-visual.ipynb
-│   ├── p02-training-v8.ipynb
-│   ├── p02-v8-pystyle-load-with-visual.ipynb
-│   └── p03-limited-data-experiment.ipynb
-│
+│   └── evaluation/
+├── p00-data-preparation.ipynb
+├── p01-data-pipeline.ipynb
+├── p01-data-pipeline-with-visual.ipynb
+├── p02-training-v8.ipynb
+├── p02-v8-pystyle-load-with-visual.ipynb
+├── p03-limited-data-experiment.ipynb
 ├── configs/
 │   └── limited_data.yaml
-│
 ├── docs/
 │   └── experimental_design.md
-│
 ├── results/
 │   ├── baseline/
 │   └── limited_data/
-│
 ├── mise.toml
 ├── pyproject.toml
 ├── uv.lock
 ├── .gitignore
 └── README.md
-Experimental Workflow
+```
+
+## Experimental Workflow
 The current research workflow is:
 p00: Data preparation
         ↓
@@ -148,6 +143,7 @@ Future: Conventional augmentation
 Future: Generative augmentation
         ↓
 Final comparative evaluation
+
 p00 — Data Preparation
 p00-data-preparation.ipynb
 This notebook prepares the RF measurement data used by the subsequent
@@ -333,3 +329,18 @@ Floor-balanced conventional augmentation was evaluated using Gaussian jitter and
 Rather than applying a fixed augmentation factor, each indoor floor was augmented towards a target of 200 training samples. For each floor, the required number of synthetic samples was calculated as the difference between 200 and the number of available real training measurements. Two conventional augmentation methods were evaluated: Gaussian jitter and floor-aware spatial IDW. Only training measurements were used to generate synthetic samples, while validation and test measurements remained unchanged.
 
 A limitation of the floor-balanced approach is that some low-data scenarios contain too few real measurements on individual floors to support reliable same-floor spatial interpolation, particularly for IDW.
+
+### Week 5 — Conditional Generative Augmentation
+
+Two cVAE augmentation strategies were implemented and evaluated:
+
+- Variant A: cVAE in raw RF feature space
+- Variant B: cVAE in 10-dimensional PCA representation space derived from Graph-XGB embeddings
+
+Both variants were evaluated under 100%, 50%, 25%, and 10% indoor supervision settings.
+
+Synthetic data quality was assessed using reconstruction error, synthetic-to-real standard deviation ratios, floor-level sample balance, exact duplicate rate, and numerical validity checks.
+
+Variant B showed better distributional fidelity than Variant A at the 50% and 25% supervision levels. At 10% supervision, both variants exhibited severe variance collapse, indicating that the available training data may be insufficient for reliable cVAE generation under extreme data scarcity.
+
+No final conclusion regarding CQI prediction performance is made at this stage. Downstream Graph-XGB evaluation will be conducted in Week 6.
