@@ -1,29 +1,20 @@
 # Graph-XGB Limited-Data Augmentation
 
-This repository contains the experimental implementation for investigating
-Graph-XGB performance under limited indoor 5G measurement conditions.
+This repository contains the experimental implementation for investigating whether conditional generative data augmentation can improve Graph-XGB prediction under limited indoor 5G measurement conditions.
 
-The project extends the original Graph-XGB framework for 3D
-outdoor-to-indoor (O2I) signal reconstruction by progressively reducing
-the amount of labelled indoor training data. The resulting limited-data
-baseline will subsequently be used to evaluate conventional and
-generative data augmentation methods.
+The project extends the original Graph-XGB framework for 3D outdoor-to-indoor (O2I) signal reconstruction by progressively reducing the amount of labelled indoor training data and evaluating conventional and conditional generative augmentation strategies.
 
 ---
 
-## Research Objective
+## Research Question
 
-Indoor 5G signal reconstruction depends on labelled indoor measurements,
-which are expensive and time-consuming to collect.
+Indoor 5G signal reconstruction depends on labelled indoor measurements, which can be expensive and time-consuming to collect.
 
 This project investigates the following research question:
 
-> How does Graph-XGB performance change when labelled indoor training
-> measurements are limited, and can data augmentation mitigate the
-> resulting performance degradation?
+> **Can conditional generative data augmentation improve CQI prediction performance in Graph-XGB when only limited indoor RF measurements are available for training supervision?**
 
-The research focuses particularly on RSSI and CQI prediction while
-retaining all five RF targets used by the Graph-XGB baseline:
+CQI is the primary downstream target. The complete Graph-XGB evaluation retains all five RF targets:
 
 - RSSI
 - RSRP
@@ -31,12 +22,17 @@ retaining all five RF targets used by the Graph-XGB baseline:
 - SNR
 - CQI
 
+The main downstream evaluation metrics are:
+
+- RMSE
+- MAE
+- R²
+
 ---
 
 ## Baseline: Graph-XGB
 
-Graph-XGB is a hybrid framework for outdoor-to-indoor 5G signal
-reconstruction.
+Graph-XGB is a hybrid framework for outdoor-to-indoor 5G signal reconstruction.
 
 The baseline pipeline combines:
 
@@ -46,108 +42,89 @@ The baseline pipeline combines:
 4. PCA-based embedding compression
 5. Target-specific XGBoost regression
 
-The reproduced baseline dataset contains:
+The reproduced dataset contains:
 
 | Component | Count |
 |---|---:|
 | Total nodes | 613 |
 | External nodes | 229 |
 | Internal nodes | 384 |
-| Directed graph edges | 9,668 |
 | Internal training nodes | 268 |
 | Internal validation nodes | 58 |
 | Internal test nodes | 58 |
 
-The original Graph-XGB preprocessing and baseline notebooks were retained
-with repository-path adjustments required for this standalone research
-repository.
-
-The underlying preprocessing, graph construction, and baseline modelling
-logic were not intentionally modified.
+The original Graph-XGB preprocessing, graph construction, and baseline modelling workflow were retained with repository-path and environment adaptations required for this standalone research repository.
 
 ---
 
-## Limited-Data Experiments
+## Experimental Design
 
-To investigate measurement scarcity, only the labelled indoor training
-set is reduced.
+### Limited-Data Scenarios
 
-The validation and test partitions remain unchanged across experiments
-to support consistent comparison.
+Only the labelled indoor training measurements are progressively reduced.
 
-| Scenario | Training data | Training nodes |
+The validation and test partitions remain fixed to support consistent comparison.
+
+| Scenario | Training fraction | Real training nodes |
 |---|---:|---:|
 | Full | 100% | 268 |
-| Limited-75 | 75% | 201 |
 | Limited-50 | 50% | 134 |
 | Limited-25 | 25% | 67 |
+| Limited-10 | 10% | 27 |
 
-A fixed random seed is used to support reproducibility.
+The limited-data selection uses a fixed split seed of 42.
 
-```text
-SEED = 42
-```
+---
 
-The initial limited-data experiments establish the performance degradation
-caused by progressively reducing labelled indoor measurements.
-These results will provide the baseline for subsequent augmentation
-experiments.
+## Augmentation Strategies
 
-## Repository Structure
-```text
-graph-xgb-limited-data-augmentation/
-├── packages/
-│   ├── rf-calibrator/
-│   └── tems-trp-parser/
-├── src/
-│   ├── data/
-│   │   ├── kml/
-│   │   ├── processed/
-│   │   └── tems/
-│   ├── models/
-│   └── evaluation/
-├── p00-data-preparation.ipynb
-├── p01-data-pipeline.ipynb
-├── p01-data-pipeline-with-visual.ipynb
-├── p02-training-v8.ipynb
-├── p02-v8-pystyle-load-with-visual.ipynb
-├── p03-limited-data-experiment.ipynb
-├── configs/
-│   └── limited_data.yaml
-├── docs/
-│   └── experimental_design.md
-├── results/
-│   ├── baseline/
-│   └── limited_data/
-├── mise.toml
-├── pyproject.toml
-├── uv.lock
-├── .gitignore
-└── README.md
-```
+Three augmentation approaches are evaluated.
 
-## Experimental Workflow
+### Conventional Augmentation
 
-The current research workflow is:
+Two floor-aware conventional methods are used:
+
+- Gaussian jitter
+- spatial inverse distance weighting (IDW)
+
+Synthetic samples are generated using training measurements only. Validation and test measurements are never used for augmentation.
+
+The floor-balanced strategy augments each indoor floor towards a target of 200 training samples where feasible.
+
+### Variant A — Raw RF cVAE
+
+A conditional variational autoencoder is trained directly in the raw RF feature space.
+
+Synthetic RF measurements are generated conditionally using the available limited-data training measurements.
+
+### Variant B — 10-PC cVAE
+
+A second conditional variational autoencoder operates in the 10-dimensional PCA representation derived from the Graph-XGB embeddings.
+
+This variant investigates whether augmentation in the learned Graph-XGB representation space is more effective than augmentation directly in the RF feature space.
+
+---
+
+## Experimental Pipeline
 
 ```text
 p00: Data preparation
   ↓
 p01: Data pipeline and graph construction
   ↓
-p02: Graph-XGB v8 baseline training
-  ↓
-p02: Baseline loading, evaluation and visualisation
+p02: Graph-XGB baseline reproduction
   ↓
 p03: Limited-data experiments
   ↓
 p04: Conventional augmentation
   ↓
-p05: Generative augmentation
+p05: Conditional generative augmentation
+     ├── Variant A: Raw RF cVAE
+     └── Variant B: 10-PC cVAE
   ↓
 p06: Downstream Graph-XGB evaluation
   ↓
-Final comparative evaluation
+p07: Final comparison, ablation and failure analysis
 ```
 
 ---
@@ -158,14 +135,14 @@ Final comparative evaluation
 
 **Notebook:** `src/p00-data-preparation.ipynb`
 
-Prepares the RF measurement data used by the subsequent Graph-XGB pipeline.
+Prepares the RF measurement data used by the Graph-XGB pipeline.
 
-Main tasks:
+Main tasks include:
 
 - original Graph-XGB preprocessing workflow
 - RF measurement preparation
 - use of the local `rf_calibrator` and `tems_trp_parser` packages
-- repository path adaptation for the standalone research repository
+- repository-path adaptation
 
 ---
 
@@ -173,11 +150,11 @@ Main tasks:
 
 **Notebook:** `src/p01-data-pipeline.ipynb`
 
-Builds the Graph-XGB data pipeline.
+Builds the Graph-XGB graph and data pipeline.
 
-Main tasks:
+Main tasks include:
 
-- load processed RF measurements
+- loading processed RF measurements
 - calibration and feature preparation
 - train/validation/test partition handling
 - graph construction
@@ -192,13 +169,13 @@ results/baseline/final-clean-graph.pt
 
 ---
 
-### p02 — Graph-XGB Baseline Reproduction
+### p02 — Graph-XGB Baseline
 
 **Notebook:** `src/p02-training-v8.ipynb`
 
 Reproduces the Graph-XGB v8 baseline training pipeline.
 
-Current model configuration:
+Core configuration:
 
 | Parameter | Value |
 |---|---:|
@@ -211,13 +188,7 @@ Current model configuration:
 | Early-stop patience | 300 |
 | PCA dimensions | 10 |
 
-Target-specific XGBoost regressors are trained for:
-
-- RSSI
-- RSRP
-- RSRQ
-- SNR
-- CQI
+Target-specific XGBoost regressors are trained for RSSI, RSRP, RSRQ, SNR, and CQI.
 
 Baseline artefacts are stored under:
 
@@ -225,30 +196,20 @@ Baseline artefacts are stored under:
 results/baseline/
 ```
 
-The evaluation notebook:
-
-```text
-src/p02-v8-pystyle-load-with-visual.ipynb
-```
-
-loads these artefacts for evaluation and visualisation.
-
 ---
 
 ### p03 — Limited-Data Experiments
 
-**Notebook:** `src/p03-limited-data-experiment.ipynb`
+**Notebook:** `src/p03_limited_data_experiment.ipynb`
 
-Extends the baseline Graph-XGB experiment to limited indoor measurement conditions.
+Evaluates Graph-XGB under:
 
-The amount of labelled indoor training data is progressively reduced while keeping the validation and test partitions fixed.
+- 100% supervision
+- 50% supervision
+- 25% supervision
+- 10% supervision
 
-Limited-data scenarios:
-
-- 100%
-- 50%
-- 25%
-- 10%
+The validation and test partitions remain fixed while only the available labelled indoor training measurements are reduced.
 
 Results are stored under:
 
@@ -256,10 +217,23 @@ Results are stored under:
 results/limited_data/
 ```
 
-Consolidated results:
+---
+
+### p04 — Conventional Augmentation
+
+**Notebook:** `src/p04_conventional_augmentation.ipynb`
+
+Evaluates floor-aware conventional augmentation using:
+
+- Gaussian jitter
+- spatial IDW
+
+The experiments investigate whether conventional synthetic expansion can compensate for reduced indoor training supervision.
+
+Results are stored under:
 
 ```text
-results/limited_data/limited_data_results.csv
+results/augmentation/
 ```
 
 ---
@@ -268,21 +242,14 @@ results/limited_data/limited_data_results.csv
 
 **Notebook:** `src/p05_cvae_augmentation.ipynb`
 
-Implements and evaluates conditional VAE-based augmentation under limited indoor supervision.
+Implements and evaluates two conditional generative augmentation approaches:
 
-Two variants are evaluated:
+- **Variant A:** Raw RF cVAE
+- **Variant B:** 10-PC cVAE
 
-- **Variant A:** cVAE trained in the raw RF feature space
-- **Variant B:** cVAE trained in the 10-component Graph-XGB representation space
+Both variants are evaluated under 100%, 50%, 25%, and 10% supervision.
 
-Both variants are evaluated under:
-
-- 100% supervision
-- 50% supervision
-- 25% supervision
-- 10% supervision
-
-Synthetic data quality is assessed using:
+Synthetic-data quality is assessed using:
 
 - reconstruction error
 - synthetic-to-real distribution statistics
@@ -291,6 +258,213 @@ Synthetic data quality is assessed using:
 - exact duplicate detection
 - NaN/Inf checks
 - floor-level sample balance
+
+At 10% supervision, both cVAE variants show substantial loss of synthetic variance, indicating difficulty learning reliable conditional distributions from extremely limited real measurements.
+
+Results are stored under:
+
+```text
+results/cvae/
+```
+
+---
+
+### p06 — Downstream Augmentation Evaluation
+
+**Notebook:** `src/p06_downstream_augmentation_experiment.ipynb`
+
+Evaluates the downstream effect of cVAE augmentation in the Graph-XGB pipeline.
+
+Three approaches are compared:
+
+- Baseline — real training measurements only
+- Variant A — Raw RF cVAE augmentation
+- Variant B — 10-PC cVAE augmentation
+
+The downstream XGBoost experiments use three random seeds:
+
+```text
+42, 52, 62
+```
+
+The GNN/PCA representation and limited-measurement selection remain fixed to maintain compatibility with the generated representation and experimental design.
+
+Synthetic samples are introduced at the downstream decoder stage rather than inserted as new graph nodes.
+
+Results are stored under:
+
+```text
+results/week6/
+```
+
+---
+
+### p07 — Final Analysis
+
+**Notebook:** `src/p07_final_analysis.ipynb`
+
+Integrates the experimental results and performs:
+
+- baseline degradation analysis
+- conventional vs generative augmentation comparison
+- CQI RMSE/MAE/R² analysis
+- exploratory paired statistical tests
+- Raw RF vs 10-PC representation ablation
+- synthetic quality vs downstream performance analysis
+- all-target failure analysis
+- final research-question evaluation
+
+Results and figures are stored under:
+
+```text
+results/week7/
+```
+
+---
+
+## Key Results
+
+### CQI RMSE
+
+| Real training data | Baseline | Floor Jitter | Floor IDW | Raw RF cVAE | 10-PC cVAE | Best |
+|---|---:|---:|---:|---:|---:|---|
+| 100% | 3.0161 | 3.0172 | 2.9914 | **2.9432** | 3.1364 | Raw RF cVAE |
+| 50% | 3.0046 | 3.1017 | 3.0086 | 3.0284 | **2.9706** | 10-PC cVAE |
+| 25% | 3.2926 | 3.5477 | 3.5477 | **3.2091** | 3.2562 | Raw RF cVAE |
+| 10% | **3.3097** | 3.3708 | 3.3656 | 3.3339 | 3.3639 | Baseline |
+
+The clearest limited-data improvement occurs at **25% supervision**.
+
+Compared with the matched baseline:
+
+- Raw RF cVAE improves CQI RMSE by approximately **2.50%**
+- 10-PC cVAE improves CQI RMSE by approximately **1.07%**
+
+Both variants also improve CQI MAE and R² at this supervision level.
+
+At **10% supervision**, neither conventional nor cVAE augmentation improves CQI RMSE over the baseline.
+
+---
+
+## Raw RF vs Latent-Space Augmentation
+
+Neither representation is universally superior.
+
+| Supervision | Preferred cVAE variant |
+|---|---|
+| 100% | Raw RF |
+| 50% | 10-PC |
+| 25% | Raw RF |
+| 10% | Raw RF, although neither improves the baseline |
+
+This indicates that the effectiveness of the augmentation representation depends on the amount of available real supervision.
+
+---
+
+## Synthetic Data Quality
+
+No exact duplicate, NaN, or infinite synthetic samples were detected in the final cVAE experiments.
+
+However, synthetic variance preservation deteriorated substantially under the 10% supervision condition.
+
+Approximate mean synthetic-to-real standard-deviation ratios at 10% supervision were:
+
+- Raw RF cVAE: **0.065**
+- 10-PC cVAE: **0.073**
+
+This variance collapse occurs alongside downstream performance degradation.
+
+The current experiments establish an association between these observations but do not establish that variance collapse alone causes the downstream degradation.
+
+---
+
+## Main Finding
+
+The results support a conditional rather than universal benefit from generative augmentation.
+
+> **Conditional generative augmentation can improve CQI prediction under moderate measurement scarcity, but its effectiveness depends on the amount of real supervision and the representation used for synthetic generation. Under extreme data scarcity, augmentation may provide no benefit or degrade downstream performance.**
+
+The 25% supervision condition provides the clearest evidence that cVAE augmentation can improve Graph-XGB CQI prediction under limited indoor measurement availability.
+
+The 10% condition demonstrates an important limitation: when too little real supervision remains, the generative models exhibit substantial variance collapse and the additional synthetic samples do not improve downstream CQI prediction.
+
+---
+
+## Limitations
+
+Several limitations should be considered when interpreting the results.
+
+### Fixed limited-data selection
+
+The limited-measurement subsets use a fixed selection seed.
+
+Therefore, the current results do not quantify variability caused by observing different subsets of indoor measurements.
+
+### Exploratory statistical testing
+
+The downstream cVAE evaluation uses three XGBoost seeds while the measurement-selection split remains fixed.
+
+Consequently, the paired statistical tests in the final analysis are treated as **exploratory** rather than strong evidence of general statistical significance across independently sampled measurement subsets.
+
+### Conventional augmentation comparison
+
+The conventional augmentation experiments were conducted using a single-run protocol, whereas the downstream cVAE experiments report results across three XGBoost seeds.
+
+The integrated comparison with conventional methods should therefore be interpreted descriptively.
+
+### Fixed augmentation target
+
+The augmentation pipeline targets up to 200 samples per floor.
+
+Under severe data scarcity, this can produce a large synthetic-to-real ratio.
+
+The present experiments do not isolate augmentation amount as a causal factor. A controlled augmentation-ratio or target-per-floor ablation is therefore left for future work.
+
+### Single-building evaluation
+
+The current experiments use measurements from a single building.
+
+Cross-building evaluation would be required to determine whether the findings generalise to different indoor geometries, materials, and RF environments.
+
+---
+
+## Repository Structure
+
+```text
+graph-xgb-limited-data-augmentation/
+├── packages/
+│   ├── rf-calibrator/
+│   └── tems-trp-parser/
+├── src/
+│   ├── data/
+│   ├── evaluation/
+│   ├── p00-data-preparation.ipynb
+│   ├── p01-data-pipeline.ipynb
+│   ├── p01-data-pipeline-with-visual.ipynb
+│   ├── p02-training-v8.ipynb
+│   ├── p02-v8-pystyle-load-with-visual.ipynb
+│   ├── p03_limited_data_experiment.ipynb
+│   ├── p04_conventional_augmentation.ipynb
+│   ├── p05_cvae_augmentation.ipynb
+│   ├── p06_downstream_augmentation_experiment.ipynb
+│   └── p07_final_analysis.ipynb
+├── configs/
+│   └── limited_data.yaml
+├── docs/
+│   └── experimental_design.md
+├── results/
+│   ├── baseline/
+│   ├── limited_data/
+│   ├── augmentation/
+│   ├── cvae/
+│   ├── week6/
+│   └── week7/
+├── mise.toml
+├── pyproject.toml
+├── uv.lock
+├── .gitignore
+└── README.md
+```
 
 ---
 
@@ -302,7 +476,7 @@ The project uses:
 - `mise`
 - `uv`
 
-The environment is managed through:
+The environment is defined through:
 
 ```text
 mise.toml
@@ -317,8 +491,6 @@ packages/
 ├── rf-calibrator/
 └── tems-trp-parser/
 ```
-
-These packages are installed as editable local dependencies through `uv`.
 
 ---
 
@@ -339,8 +511,6 @@ mise install
 
 ### 3. Synchronise the Python environment
 
-For the CPU configuration:
-
 ```bash
 mise exec -- uv sync --extra cpu
 ```
@@ -351,28 +521,7 @@ mise exec -- uv sync --extra cpu
 mise exec -- uv run python --version
 ```
 
-Example development environment:
-
-```text
-Python 3.12.7
-```
-
-Core package imports can be checked using:
-
-```bash
-mise exec -- uv run python - <<'PY'
-import numpy
-import pandas
-import sklearn
-import torch
-import torch_geometric
-import xgboost
-import rf_calibrator
-import tems_trp_parser
-
-print("Environment OK")
-PY
-```
+The development environment used Python 3.12.
 
 ---
 
@@ -393,12 +542,6 @@ Select:
 Python (Graph-XGB Limited Data)
 ```
 
-The interpreter should resolve to:
-
-```text
-./.venv/bin/python3
-```
-
 ---
 
 ## Running the Experiments
@@ -409,51 +552,31 @@ Run the notebooks in the following order:
 2. `src/p01-data-pipeline.ipynb`
 3. `src/p02-training-v8.ipynb`
 4. `src/p02-v8-pystyle-load-with-visual.ipynb`
-5. `src/p03-limited-data-experiment.ipynb`
-6. `src/p05_cvae_augmentation.ipynb`
-7. `src/p06_downstream_augmentation_experiment.ipynb`
+5. `src/p03_limited_data_experiment.ipynb`
+6. `src/p04_conventional_augmentation.ipynb`
+7. `src/p05_cvae_augmentation.ipynb`
+8. `src/p06_downstream_augmentation_experiment.ipynb`
+9. `src/p07_final_analysis.ipynb`
 
-The order is important because later stages depend on artefacts generated by earlier notebooks.
-
-```text
-p01
-  ↓
-final-clean-graph.pt
-
-p02-training-v8
-  ↓
-trained Graph-XGB baseline artefacts
-
-p02 evaluation
-  ↓
-baseline evaluation
-
-p03
-  ↓
-limited-data results
-
-p05
-  ↓
-cVAE augmentation results
-```
+Later notebooks depend on artefacts produced by earlier stages.
 
 ---
 
 ## Reproducibility
 
-The experiments use a fixed random seed:
+The limited-data selection uses a fixed random seed:
 
 ```text
 42
 ```
 
-The baseline and limited-data experiments use the same:
+The downstream XGBoost cVAE evaluation uses:
 
-- underlying graph
-- validation partition
-- test partition
+```text
+42, 52, 62
+```
 
-Only the available labelled indoor training measurements are modified for the limited-data experiments.
+Across the limited-data experiments, the underlying graph and validation/test partitions are held fixed.
 
 The dependency environment is locked using:
 
@@ -461,64 +584,24 @@ The dependency environment is locked using:
 uv.lock
 ```
 
----
-
-## Results
-
-Baseline artefacts:
-
-```text
-results/baseline/
-```
-
-Limited-data experiment outputs:
-
-```text
-results/limited_data/
-```
-
-The limited-data experiments quantify how Graph-XGB performance changes as the amount of labelled indoor training data decreases.
-
-The generative augmentation experiments evaluate whether synthetic samples can improve training under measurement scarcity.
-
----
-
-## Current Research Focus
-
-The current research investigates whether conditional generative augmentation can improve Graph-XGB prediction when only limited indoor RF measurements are available for training supervision.
-
-The primary downstream evaluation focuses on:
-
-- CQI RMSE
-- CQI MAE
-- CQI R²
-
-Synthetic-data quality is also analysed to understand when the augmentation model remains reliable and when variance collapse occurs.
-
----
-
-## Next Steps
-
-The next stage will:
-
-- integrate synthetic samples into the Graph-XGB training pipeline
-- retrain Graph-XGB using real + synthetic data
-- compare augmentation strategies under 100%, 50%, 25% and 10% supervision
-- run repeated experiments using multiple random seeds
-- report mean and standard deviation
-- compare downstream CQI RMSE, MAE and R²
+The use of a fixed measurement-selection seed should be considered when interpreting the reported experimental variability.
 
 ---
 
 ## Source and Attribution
 
-The baseline preprocessing, graph construction, and Graph-XGB modelling workflow are based on the original Graph-XGB research implementation.
+The baseline preprocessing, graph construction, and Graph-XGB modelling workflow are based on the original Graph-XGB research implementation:
 
-**Original framework:**
+> **Graph-XGB: A Hybrid GNN Framework for Outdoor-to-Indoor 5G Signal Reconstruction via Aerial-Only UAV RF Sensing**
 
-> Graph-XGB: A Hybrid GNN Framework for Outdoor-to-Indoor 5G Signal Reconstruction via Aerial-Only UAV RF Sensing
+This repository adapts the original workflow for a standalone research environment and extends it with:
 
-This repository adapts the original workflow for a standalone research environment and extends it with limited-data and augmentation experiments.
+- limited-measurement evaluation
+- conventional data augmentation
+- conditional VAE augmentation
+- raw-feature vs latent-space augmentation analysis
+- downstream CQI evaluation
+- failure and synthetic-quality analysis
 
 The original implementation and associated research remain the work of their respective authors.
 
@@ -530,67 +613,4 @@ This repository is maintained as part of the research project:
 
 > **Generative AI-Enhanced Spatial-Temporal Inference for 3D Indoor 5G Coverage Mapping**
 
-The current work focuses on:
-
-- Graph-XGB baseline reproduction
-- measurement-scarcity analysis
-- limited-data experiments
-- generative data augmentation
-- downstream CQI prediction under limited indoor supervision
-
-## Week 4 Results Summary
-
-Floor-balanced conventional augmentation was evaluated using Gaussian jitter and spatial IDW across 100%, 50%, 25%, and 10% supervision levels. IDW produced small improvements in CQI prediction at 100% and 50% supervision, while both augmentation methods degraded performance at 25% and 10% supervision. This indicates that conventional augmentation can be beneficial when sufficient real measurements remain available, but becomes less reliable in extremely limited-data settings. The degradation at lower supervision levels suggests that synthetic expansion alone cannot compensate for insufficient real spatial measurements. These results provide the baseline motivation for evaluating conditional generative augmentation in Week 5.
-
-## Floor-Balanced Augmentation Strategy
-
-Rather than applying a fixed augmentation factor, each indoor floor was augmented towards a target of 200 training samples. For each floor, the required number of synthetic samples was calculated as the difference between 200 and the number of available real training measurements. Two conventional augmentation methods were evaluated: Gaussian jitter and floor-aware spatial IDW. Only training measurements were used to generate synthetic samples, while validation and test measurements remained unchanged.
-
-A limitation of the floor-balanced approach is that some low-data scenarios contain too few real measurements on individual floors to support reliable same-floor spatial interpolation, particularly for IDW.
-
-### Week 5 - Conditional Generative Augmentation
-
-Two cVAE augmentation strategies were implemented and evaluated:
-
-- Variant A: cVAE in raw RF feature space
-- Variant B: cVAE in 10-dimensional PCA representation space derived from Graph-XGB embeddings
-
-Both variants were evaluated under 100%, 50%, 25%, and 10% indoor supervision settings.
-
-Synthetic data quality was assessed using reconstruction error, synthetic-to-real standard deviation ratios, floor-level sample balance, exact duplicate rate, and numerical validity checks.
-
-Variant B showed better distributional fidelity than Variant A at the 50% and 25% supervision levels. At 10% supervision, both variants exhibited severe variance collapse, indicating that the available training data may be insufficient for reliable cVAE generation under extreme data scarcity.
-
-No final conclusion regarding CQI prediction performance is made at this stage. Downstream Graph-XGB evaluation will be conducted in Week 6.
-
-### p06 - Downstream Augmentation Experiments
-
-**Notebook:** `src/p06_downstream_augmentation_experiment.ipynb`
-
-Evaluates the downstream effect of cVAE-based augmentation in the Graph-XGB pipeline.
-
-Three approaches are compared:
-
-- Baseline: real training data only
-- Variant A: Raw RF cVAE augmentation
-- Variant B: 10-PC cVAE augmentation
-
-Experiments are conducted under:
-
-- 100% supervision
-- 50% supervision
-- 25% supervision
-- 10% supervision
-
-The downstream XGBoost models are evaluated using three random seeds:
-
-```text
-42, 52, 62
-```
-
-The GNN/PCA representation is kept fixed at seed 42 to preserve compatibility with the Week 5 synthetic PC representation.
-The main evaluation metrics are:
-- CQI RMSE
-- CQI MAE
-- CQI R²
-Week 6 results show that both cVAE variants improve CQI RMSE at 25% supervision, while both variants perform worse than the baseline under the 10% supervision setting.
+The work investigates whether generative augmentation can reduce the dependence of indoor 5G coverage reconstruction on extensive labelled indoor RF measurement collection.
