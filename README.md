@@ -294,7 +294,7 @@ Synthetic samples are introduced at the downstream decoder stage rather than ins
 Results are stored under:
 
 ```text
-results/week6/
+results/downstream_evaluation/
 ```
 
 ---
@@ -317,7 +317,7 @@ Integrates the experimental results and performs:
 Results and figures are stored under:
 
 ```text
-results/week7/
+results/final_results/
 ```
 
 ---
@@ -457,8 +457,8 @@ graph-xgb-limited-data-augmentation/
 │   ├── limited_data/
 │   ├── augmentation/
 │   ├── cvae/
-│   ├── week6/
-│   └── week7/
+│   ├── downstream_evaluation/
+│   └── final_results/
 ├── mise.toml
 ├── pyproject.toml
 ├── uv.lock
@@ -499,7 +499,7 @@ packages/
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/25692308/graph-xgb-limited-data-augmentation
 cd graph-xgb-limited-data-augmentation
 ```
 
